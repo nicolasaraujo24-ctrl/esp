@@ -1,0 +1,82 @@
+local UserInputService = game:GetService("UserInputService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- ESP ativo ou não
+local espEnabled = false
+
+-- Guarda os Highlights criados
+local highlights = {}
+
+-- Função para criar Highlights rosa em todos os jogadores
+local function enableESP()
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            -- Verifica se já tem Highlight
+            if not highlights[player] then
+                local highlight = Instance.new("Highlight")
+                highlight.Adornee = player.Character
+                highlight.FillColor = Color3.fromRGB(255, 0, 255) -- Rosa
+                highlight.OutlineColor = Color3.fromRGB(255, 0, 255)
+                highlight.Parent = player.Character
+                highlights[player] = highlight
+            end
+        end
+    end
+end
+
+-- Função para remover todos os Highlights
+local function disableESP()
+    for player, highlight in pairs(highlights) do
+        if highlight and highlight.Parent then
+            highlight:Destroy()
+        end
+        highlights[player] = nil
+    end
+end
+
+-- Alterna o ESP
+local function toggleESP()
+    espEnabled = not espEnabled
+    if espEnabled then
+        enableESP()
+    else
+        disableESP()
+    end
+end
+
+-- Atualiza ESP quando um novo jogador entra
+Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function()
+        if espEnabled then
+            wait(0.1)
+            enableESP()
+        end
+    end)
+end)
+
+-- Remove ESP quando jogador sai
+Players.PlayerRemoving:Connect(function(player)
+    if highlights[player] then
+        highlights[player]:Destroy()
+        highlights[player] = nil
+    end
+end)
+
+-- Detecta tecla ESC
+UserInputService.InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if input.KeyCode == Enum.KeyCode.Escape then
+        toggleESP()
+    end
+end)
+
+-- Atualiza ESP caso jogadores respawnem
+for _, player in ipairs(Players:GetPlayers()) do
+    player.CharacterAdded:Connect(function()
+        if espEnabled then
+            wait(0.1)
+            enableESP()
+        end
+    end)
+end
